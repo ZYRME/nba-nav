@@ -5,28 +5,194 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NBA 直播</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#111111">
+<meta name="theme-color" content="#0a0a0c">
 <style>
-  * { box-sizing: border-box; }
-  body { font-family: system-ui, -apple-system, sans-serif; background: #111; color: #eee;
-         display: flex; flex-direction: column; align-items: center; padding: 40px 16px;
-         margin: 0; min-height: 100vh; }
-  h1 { margin: 0 0 28px; font-size: 22px; font-weight: 600; }
-  .links { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 440px; }
-  a { display: block; padding: 18px 20px; background: #1e1e1e; color: #4ea1ff;
-      text-decoration: none; border-radius: 12px; font-size: 17px;
-      border: 1px solid #333; text-align: center; transition: .15s;
-      -webkit-tap-highlight-color: transparent; }
-  a:hover, a:active { background: #2a2a2a; border-color: #4ea1ff; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { 
+    font-family: system-ui, -apple-system, sans-serif; 
+    background: radial-gradient(circle at top, #1e1e24 0%, #0a0a0c 100%);
+    color: #fff;
+    display: flex; flex-direction: column; align-items: center; 
+    padding: 50px 20px; min-height: 100vh; overflow-x: hidden;
+  }
+  
+  h1 { 
+    font-size: 26px; font-weight: 700; margin-bottom: 30px; 
+    display: flex; align-items: center; gap: 10px;
+    text-shadow: 0 2px 10px rgba(255,255,255,0.1);
+  }
+
+  .links { 
+    display: flex; flex-direction: column; gap: 16px; 
+    width: 100%; max-width: 480px; 
+  }
+
+  .card {
+    display: flex; justify-content: space-between; align-items: center;
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    padding: 0 20px;
+    height: 60px;
+    transition: all 0.25s ease;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+  }
+
+  .card:hover {
+    transform: translateY(-2px);
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(78, 161, 255, 0.5);
+    box-shadow: 0 8px 25px rgba(78, 161, 255, 0.15);
+  }
+
+  .link-name {
+    color: #fff; text-decoration: none; font-size: 17px; font-weight: 500;
+    flex: 1; display: flex; align-items: center; height: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .copy-btn {
+    background: rgba(255,255,255,0.05); border: none; color: #888;
+    cursor: pointer; padding: 8px; border-radius: 8px; display: flex;
+    align-items: center; justify-content: center; transition: 0.2s;
+  }
+  .copy-btn:hover { color: #4ea1ff; background: rgba(78, 161, 255, 0.1); }
+  .copy-btn svg { width: 18px; height: 18px; fill: currentColor; }
+
+  /* 编辑模式面板 */
+  .editor-panel {
+    display: none; width: 100%; max-width: 480px; margin-top: 40px;
+    background: rgba(255,255,255,0.03); border: 1px dashed rgba(255,255,255,0.2);
+    border-radius: 16px; padding: 20px; flex-direction: column; gap: 12px;
+  }
+  .editor-panel input {
+    background: rgba(0,0,0,0.5); border: 1px solid #333; color: #fff;
+    padding: 12px; border-radius: 8px; font-size: 14px; outline: none;
+  }
+  .editor-panel input:focus { border-color: #4ea1ff; }
+  .editor-panel button {
+    background: #4ea1ff; color: #fff; border: none; padding: 14px;
+    border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer;
+    margin-top: 10px; transition: 0.2s;
+  }
+  .editor-panel button:hover { background: #3b8eeb; }
+
+  /* 底部按钮 */
+  .toggle-btn {
+    margin-top: 40px; background: none; border: 1px solid #444;
+    color: #888; padding: 10px 20px; border-radius: 20px;
+    cursor: pointer; font-size: 14px; transition: 0.2s;
+  }
+  .toggle-btn:hover { border-color: #888; color: #ccc; }
+
+  /* 复制成功的提示 */
+  .toast {
+    position: fixed; bottom: 30px; background: #4ea1ff; color: white;
+    padding: 10px 20px; border-radius: 30px; font-size: 14px;
+    opacity: 0; transform: translateY(20px); transition: 0.3s;
+    pointer-events: none; box-shadow: 0 4px 15px rgba(78,161,255,0.4);
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
 </style>
 </head>
 <body>
+
   <h1>🏀 NBA 直播</h1>
-  <div class="links">
-    <a href="链接1" target="_blank" rel="noopener">直播源 1</a>
-    <a href="链接2" target="_blank" rel="noopener">直播源 2</a>
-    <a href="链接3" target="_blank" rel="noopener">直播源 3</a>
-    <a href="链接4" target="_blank" rel="noopener">直播源 4</a>
+
+  <!-- 链接列表区 -->
+  <div class="links" id="links-container">
+    <!-- 这里的卡片会由 JavaScript 自动生成 -->
   </div>
+
+  <!-- 底部编辑按钮 -->
+  <button class="toggle-btn" onclick="toggleEditor()">⚙️ 自定义链接</button>
+
+  <!-- 编辑模式面板 -->
+  <div class="editor-panel" id="editor-panel">
+    <p style="color:#aaa; font-size:14px; margin-bottom:10px;">在这里修改名字和链接，保存后会自动同步到你的电脑和手机上（保存在本地浏览器）</p>
+    <input type="text" id="input-name" placeholder="按钮名字（如：腾讯体育）">
+    <input type="text" id="input-url" placeholder="完整网址（如：https://...）">
+    <button onclick="addLink()">➕ 添加/替换为新链接</button>
+    <button onclick="clearLinks()" style="background: #ff4d4f; margin-top:0;">🗑️ 恢复默认</button>
+  </div>
+
+  <!-- 提示框 -->
+  <div class="toast" id="toast">已复制链接！</div>
+
+<script>
+  // 默认的 4 个链接（你可以直接改这里的代码，也会同步生效）
+  const defaultLinks = [
+    { name: "直播源 1", url: "链接1" },
+    { name: "直播源 2", url: "链接2" },
+    { name: "直播源 3", url: "链接3" },
+    { name: "直播源 4", url: "链接4" }
+  ];
+
+  // 初始化读取本地存储，没有则用默认
+  let currentLinks = JSON.parse(localStorage.getItem('nba_links')) || defaultLinks;
+
+  // 渲染页面
+  function render() {
+    const container = document.getElementById('links-container');
+    container.innerHTML = '';
+    
+    currentLinks.forEach((link, index) => {
+      const div = document.createElement('div');
+      div.className = 'card';
+      div.innerHTML = `
+        <a href="${link.url}" target="_blank" rel="noopener" class="link-name">${link.name}</a>
+        <button class="copy-btn" onclick="copyLink('${link.url}')" title="复制链接">
+          <svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+        </button>
+      `;
+      container.appendChild(div);
+    });
+  }
+
+  // 复制功能
+  function copyLink(url) {
+    navigator.clipboard.writeText(url).then(() => {
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    });
+  }
+
+  // 显示/隐藏编辑面板
+  function toggleEditor() {
+    const panel = document.getElementById('editor-panel');
+    panel.style.display = panel.style.display === 'flex' ? 'none' : 'flex';
+  }
+
+  // 添加新链接
+  function addLink() {
+    const name = document.getElementById('input-name').value;
+    const url = document.getElementById('input-url').value;
+    if (!name || !url) return alert('名字和网址不能为空哦！');
+
+    currentLinks.push({ name, url });
+    localStorage.setItem('nba_links', JSON.stringify(currentLinks));
+    render();
+    
+    // 清空输入框
+    document.getElementById('input-name').value = '';
+    document.getElementById('input-url').value = '';
+  }
+
+  // 恢复默认
+  function clearLinks() {
+    if(confirm('确定要恢复成初始的 4 个默认链接吗？')) {
+      localStorage.removeItem('nba_links');
+      currentLinks = [...defaultLinks];
+      render();
+    }
+  }
+
+  // 首次加载渲染
+  render();
+</script>
+
 </body>
 </html>
